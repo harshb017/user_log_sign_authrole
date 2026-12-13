@@ -99,10 +99,91 @@ app.post("/login" ,async(req,res) =>{
     })
 })
 
+// const auth =(req,res,next)=>{
+//     let token = req.headers.authorization
+//     if (!token){
+//         return res.json("aap ka token galat hai")
+//     }
+//   let vaildtoken=  jwt.verify(token,"key")
+//   req.user=vaildtoken
+//   next()
+// }
+// let rolecheck=(role)=>{
+//     return(req,res,next)=>{
+//         if(req.user.role!==role){
+//             res.send("aap yaha nahi jaa skte ")
+//         }
+//         next()
+//     }
+// }
+
+let auth =(req,res,next)=>{
+  let token =   req.headers.authorization
+  if(!token){
+    return res.status(401).send("token check kro ")
+  }
+
+  try {
+    req.user = jwt.verify(token,"key")
+    next()
+  } catch (err) {
+    return res.status(401).send("invalid token")
+  }
+  
+}
+
+let rolecheck=(role)=>{
+    return (req,res,next)=>{
+        if(req.user.role!==role){
+            return res.send("yaha sirf admin jayenga ")
+        }
+        next()
+    }
+}
+app.get("/admin",auth,rolecheck("admin"),(req,res)=>{
+    res.send("welcome to admin dashboard")
 
 
+
+})
+
+
+app.get('/me',auth,async(req,res)=>{
+    try{
+   let info =  await users.findById(req.user.id)
+   if(!info){
+    res.send("user nahi hai ")
+   }
+   res.json({
+   info
+   })
+}catch(err){
+    res.send(err)
+}
+
+    
+})
+
+
+app.put("/change",auth,async(req,res)=>{
+    let { name,email,role}=req.body
+    let upuser=await users.findByIdAndUpdate(req.user.id,{
+        name:name,
+        email:email,
+        role:role
+
+    })
+    if(!upuser){
+        return res.send("user invalid hai ")
+    }
+    res.json({
+        message:"user update ho ghay dekh leeeee",
+        name:upuser.name,
+        email:upuser.email,
+        role:upuser.role
+    })
+})
 app.listen("3000", () => {
-    console.log("server........");
-
-
+    console.log("server........")
+    ;
 })
